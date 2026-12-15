@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prompter">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADA0lEQVR4Xu3bMU4UcRjG4T+Gmg4KD2JhQ2vtAejgAB7EA1B6AGtKaCw8iAUlJzCRxBBgCC/LznzfzPOUBsIOvvvb4c9ycHx+PeA5H3xbmGIcGAc55UA5yCkHykFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIHeafUsLt5WmJx/FqJxc3r/7YKg7a/WlCu1k81GsincbRehYdJ9LmhnQ1yxijzbX0KMcMy/jz+dPDJ/fHX7/3/cpf/yWmQTnmX8YYj7eyDzNc144ajGPfHjXjv6l/347q49j30+vlBex7H/u+uh1VHwcLKj2O4k+sd1H5GkuPg2UZB5O2Po6XzzNmOO2obOvjGGNyARtfxhjG8c/THVjGGG1/Zf/urOGpZu/nOPry491nMbO7q7OZv+KbuefATyvklAPlIKccKAc55UA5yCkHykFOOVAOcsrBpGa/lX3k7vvP+v+3R9++1n+Qz1IO3HOQUw6Ug5xyoBzklINJvc85+h4htKAcuOcgpxwoBznlQDnIKQcrPeco8n6OtR63KAfuOcgpB8pBTjlQDnLKwUrPOdZ6wFCEcuCeg5xyoBzklAPlIKccrPSco8j7OV7W9zBGOXDPQU45UA5yyoFykFMOVnrO0fcIoQXlwD0HOeVAOcgpB8pBTjlY6TnHDO/n2PJRinLgnoOccqAc5JQD5SCnHKz0nGPLhxAzUA7cc5BTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pBTjlQDnLKgXKQO8w/ZUl3V2dLfvmN8bKClxVyyoFykFMOlINc6XKcXNzkV9RM5WssPQ6WVX0clZ9Yuyt+ddXHwYIajKP40+vN6l9Xg3GM0eD7mKq/jDGajGNl+2ixjDHGwfH5dbr6Zd1eni77AHbRZRb3+o3jXruJ9JpF73Ewgx43pCzCOJhkHBgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccKAe5vxG9YYTwaKCnAAAAAElFTkSuQmCC">
+<title>Kamera Prompter</title>
+<meta property="og:title" content="Kamera Prompter">
+<meta property="og:description" content="Kamerayla çekerken ekranda yazı akıtan prompter. Dokun, kamera iznini ver, Başlat'a bas.">
+<style>
+/* iOS 15 Safari uyumlu: light-dark(), :has() vb. kullanılmadı */
+:root{--bg:#0f1115;--card:#1a1d24;--ink:#f2f2f2;--mute:#9aa0aa;--acc:#FFD54F;--red:#E53935;--line:rgba(255,213,79,.75)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;border-radius:12px;background:#2a2f3a;min-height:44px;padding:0 10px;cursor:pointer}
+button:active{opacity:.7}
+button:disabled{opacity:.35}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Ayar ekranı ---------- */
+#setup{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+#setup h1{margin:0;color:var(--acc);font-size:26px}
+#setup .sub{margin:4px 0 14px;color:var(--mute)}
+textarea{font-family:inherit;width:100%;height:34vh;min-height:200px;resize:vertical;border-radius:14px;border:1px solid #333a46;background:var(--card);color:var(--ink);font-size:16px;line-height:1.45;padding:12px}
+textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.row2{display:flex;gap:10px;margin:10px 0 6px}.row2 button{flex:1}
+.set{background:var(--card);border-radius:14px;padding:4px 14px;margin-top:12px}
+.set label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid #262a33}
+.set label:last-child{border-bottom:0}
+.set .rng{display:block;padding:10px 0}
+.set .rng span{display:flex;justify-content:space-between}
+.set .rng b{color:var(--acc)}
+input[type=range]{width:100%;margin-top:8px;accent-color:var(--acc);height:28px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.tips{color:var(--mute);font-size:14px;margin-top:16px}
+.tips li{margin-bottom:6px}
+#camcard{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px;margin:0 0 14px}
+#mini{width:72px;height:96px;flex:none;border-radius:10px;object-fit:cover;background:#000;transform:scaleX(-1)}
+#mini.back{transform:none}
+#camstat{flex:1;font-size:15px}
+#camstat b{display:block;font-size:16px}
+#camstat.ok b{color:#7CDB8A}#camstat.err b{color:#FF8A80}
+#camgo{margin-top:8px;background:var(--acc);color:#111;font-weight:700;width:100%}
+#start{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:608px;margin:0 auto;height:58px;background:var(--acc);color:#111;font-weight:700;font-size:18px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <h1>Kamera Prompter</h1>
+  <p class="sub">Metnini yaz ya da yapıştır, ayarları seç ve başlat.</p>
+  <div id="camcard">
+    <video id="mini" playsinline autoplay muted></video>
+    <div id="camstat"><b id="camtitle">Kamera izni isteniyor…</b><span id="camtext">Çıkan pencerede “İzin Ver”e dokun.</span>
+      <button id="camgo" hidden>Kameraya izin ver</button></div>
+  </div>
+  <textarea id="script" placeholder="Okunacak metin…" autocapitalize="sentences"></textarea>
+  <div class="row2"><button id="paste">Yapıştır</button><button id="clear">Temizle</button></div>
+
+  <div class="set">
+    <label class="rng"><span>Kaydırma hızı <b id="speedV"></b></span><input id="speed" type="range" min="1" max="20" step="1"></label>
+    <label class="rng"><span>Yazı boyutu <b id="fontV"></b></span><input id="font" type="range" min="18" max="80" step="2"></label>
+    <label class="rng"><span>Yazı alanı yüksekliği <b id="areaV"></b></span><input id="area" type="range" min="25" max="100" step="5"></label>
+  </div>
+  <div class="set">
+    <label>Ön kamera ile başla<input id="o_front" type="checkbox"></label>
+    <label>Kayıttan önce 3 sn geri sayım<input id="o_countdown" type="checkbox"></label>
+    <label>Kayıt başlayınca otomatik kaydır<input id="o_auto" type="checkbox"></label>
+    <label>Yazıyı aynala (prompter camı için)<input id="o_mirror" type="checkbox"></label>
+  </div>
+
+  <ul class="tips">
+    <li>Çekimde yazıyı parmağınla sürükle ya da fırlat; bırakınca otomatik kaydırma kaldığı yerden devam eder.</li>
+    <li>Yazıya tek dokunuş: durdur / devam. Kamera görüntüsüne dokunuş: düğmeleri gizle / göster.</li>
+    <li>Tam ekran için Safari'de <b>Paylaş › Ana Ekrana Ekle</b> ile uygulama gibi ekle.</li>
+    <li>Uzun çekimlerde ekran kararmasın diye <b>Ayarlar › Ekran ve Parlaklık › Otomatik Kilit › Asla</b> yap.</li>
+    <li>Kayıt bitince <b>Fotoğraflara Kaydet</b>'e bas; video Fotoğraflar uygulamasına gider. Yazılar videoya çıkmaz.</li>
+    <li>Bluetooth klavye/kumanda: Boşluk = durdur/devam, Enter = kayıt, ↑/↓ = hız.</li>
+  </ul>
+  <button id="start">PROMPTER'I BAŞLAT</button>
+</section>
+
+<style>
+/* ---------- Prompter ekranı ---------- */
+#prompter{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#cam{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;background:#000}
+#cam.mirror{transform:scaleX(-1)}
+#ovl{position:absolute;top:0;left:0;right:0;height:45%;background:rgba(0,0,0,.58);padding-top:env(safe-area-inset-top)}
+#vp{position:relative;height:100%;overflow:hidden;touch-action:none;cursor:grab}
+#txt{margin:0;padding:0 22px;color:#fff;font-weight:700;text-align:center;line-height:1.3;white-space:pre-wrap;word-wrap:break-word;will-change:transform;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#line{position:absolute;left:0;right:0;height:2px;background:var(--line);pointer-events:none}
+#line::before,#line::after{content:"";position:absolute;top:-7px;border:8px solid transparent}
+#line::before{left:0;border-left-color:var(--acc)}
+#line::after{right:0;border-right-color:var(--acc)}
+#cd{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:130px;font-weight:800;color:#fff;text-shadow:0 0 24px #000;pointer-events:none}
+#msg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);background:rgba(20,20,20,.92);border-radius:14px;padding:16px;text-align:center}
+#bar{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+.r{display:flex;gap:6px;align-items:center}
+.r+.r{margin-top:6px}
+.r button{flex:1;font-size:14px;padding:0 4px;white-space:nowrap}
+.st{flex:none!important;width:46px;font-size:22px!important}
+.lab{flex:1;text-align:center;font-size:12px;line-height:1.2;color:#ddd}
+.lab b{display:block;font-size:16px;color:#fff}
+#timer{flex:none;min-width:64px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;color:#888}
+#timer.on{color:var(--red)}
+#rec{flex:1.5;background:var(--red);font-weight:700;color:#fff}
+#play{flex:1.3}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:rgba(30,30,30,.95);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s}
+#toast.show{opacity:1}
+</style>
+<section id="prompter" hidden>
+  <video id="cam" playsinline autoplay muted></video>
+  <div id="ovl"><div id="vp"><div id="txt"></div><div id="line"></div></div></div>
+  <div id="cd" hidden></div>
+  <div id="msg" hidden></div>
+  <div id="bar">
+    <div class="r">
+      <button class="st" id="sDown" aria-label="Yavaşlat">−</button>
+      <div class="lab">Hız<b id="sLab"></b></div>
+      <button class="st" id="sUp" aria-label="Hızlandır">+</button>
+      <div id="timer">00:00</div>
+      <button class="st" id="fDown" aria-label="Yazıyı küçült">−</button>
+      <div class="lab">Yazı<b id="fLab"></b></div>
+      <button class="st" id="fUp" aria-label="Yazıyı büyüt">+</button>
+    </div>
+    <div class="r">
+      <button id="back">Metin</button>
+      <button id="rew">Başa</button>
+      <button id="flip">Kamera</button>
+      <button id="rec">● KAYIT</button>
+      <button id="play">Oynat</button>
+      <button id="mir">Ayna</button>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ---------- Kayıt sonucu ---------- */
+#result{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);z-index:5}
+.sheet{width:100%;max-width:460px;background:var(--card);border-radius:18px;padding:16px}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.sheet p{margin:0 0 12px;color:var(--mute);font-size:14px}
+#rvid{width:100%;max-height:45vh;background:#000;border-radius:12px;display:block}
+.sheet .btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sheet .btns button,.sheet .btns a{min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;font-weight:600}
+#rshare{background:var(--acc);color:#111}
+#rdl{background:#2a2f3a;color:var(--ink)}
+</style>
+<div id="result" hidden>
+  <div class="sheet">
+    <h2>Çekim hazır</h2>
+    <p id="rinfo"></p>
+    <video id="rvid" playsinline controls></video>
+    <div class="btns">
+      <button id="rshare">Fotoğraflara Kaydet / Paylaş</button>
+      <a id="rdl" href="#">Dosyalara İndir</a>
+      <button id="rclose">Kapat (yeni çekim)</button>
+    </div>
+    <p style="margin:10px 0 0;font-size:13px">Kapatmadan önce videoyu kaydet; yeni çekim bu videonun yerini alır.</p>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEFAULT_TEXT = "Merhaba! Bu bir örnek metindir.\n\nKayıt düğmesine bastığında üç saniyelik geri sayımdan sonra kamera kaydetmeye başlar ve bu yazı kendiliğinden yukarı doğru akar.\n\nYazıyı parmağınla tutup yukarı ya da aşağı sürükleyerek istediğin yere götürebilirsin. Parmağını çektiğinde otomatik kaydırma kaldığı yerden devam eder.\n\nYazıya bir kez dokunursan durur, tekrar dokunursan devam eder.\n\nGözlerini sarı okuma çizgisinin hizasında tut. Yazı alanı ekranın üstünde, kameraya yakın durduğu için izleyiciye bakıyormuş gibi görünürsün.\n\nKendi metnini ana ekranda bu yazının yerine yapıştırabilirsin. İyi çekimler!";
+const DEF = {text: DEFAULT_TEXT, speed: 5, font: 34, area: 45, front: true, countdown: true, auto: true, mirror: false};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('kameraPrompter') || '{}')); }
+catch (e) { S = Object.assign({}, DEF); }
+function save() { try { localStorage.setItem('kameraPrompter', JSON.stringify(S)); } catch (e) {} }
+
+let toastT = 0;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+
+/* ---------------- Ayar ekranı ---------------- */
+const ta = $('script');
+ta.value = S.text;
+ta.addEventListener('input', () => { S.text = ta.value; save(); });
+function bindRange(id, fmt) {
+  const el = $(id), lab = $(id + 'V');
+  el.value = S[id]; lab.textContent = fmt(S[id]);
+  el.addEventListener('input', () => { S[id] = +el.value; lab.textContent = fmt(S[id]); save(); });
+}
+bindRange('speed', v => v); bindRange('font', v => v); bindRange('area', v => '%' + v);
+['front', 'countdown', 'auto', 'mirror'].forEach(k => {
+  const el = $('o_' + k); el.checked = !!S[k];
+  el.addEventListener('change', () => {
+    S[k] = el.checked; save();
+    if (k === 'front') { facing = S.front ? 'user' : 'environment'; openCamera(); }
+  });
+});
+$('clear').addEventListener('click', () => { ta.value = ''; S.text = ''; save(); ta.focus(); });
+$('paste').addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) { ta.value = t; S.text = t; save(); } else toast('Panoda metin yok');
+  } catch (e) { ta.focus(); toast("Metin kutusuna uzun basıp Yapıştır'ı seç"); }
+});
+
+/* ---------------- Prompter durumu ---------------- */
+const cam = $('cam'), ovl = $('ovl'), vp = $('vp'), txt = $('txt'), line = $('line');
+let pos = 0, maxPos = 0, lineY = 0, playing = false;
+let stream = null, facing = 'user', rec = null, chunks = [], recStart = 0, timerIv = 0;
+let cdTimer = 0, lastUrl = '', lastFile = null, wakeLock = null;
+const RESUME_MS = 600;
+
+function clamp(p) { return Math.max(0, Math.min(maxPos, p)); }
+function render() { txt.style.transform = 'translate3d(0,' + (-pos).toFixed(2) + 'px,0)' + (S.mirror ? ' scaleX(-1)' : ''); }
+function labels() {
+  $('sLab').textContent = S.speed; $('fLab').textContent = S.font;
+  $('play').textContent = playing ? 'Duraklat' : 'Oynat';
+}
+function layout() {
+  const H = window.innerHeight;
+  ovl.style.height = Math.round(H * S.area / 100) + 'px';
+  txt.style.fontSize = S.font + 'px';
+  const contentH = vp.clientHeight;
+  lineY = Math.round(contentH * 0.30);
+  line.style.top = lineY + 'px';
+  const lh = S.font * 1.3;
+  txt.style.paddingTop = Math.max(0, lineY - lh / 2) + 'px';
+  txt.style.paddingBottom = Math.max(0, contentH - lineY - lh / 2) + 'px';
+  maxPos = Math.max(0, txt.offsetHeight - contentH);
+  pos = clamp(pos); render(); labels();
+}
+function setPlaying(p) {
+  if (p && pos >= maxPos - 1) pos = 0; // sondaysa başa dön
+  playing = p; labels(); render();
+}
+function togglePlay() { setPlaying(!playing); }
+
+/* ---------------- Parmakla kaydırma (sürükle + fırlat) ---------------- */
+let dragging = false, startY = 0, startPos = 0, moved = 0, downT = 0, vel = 0, lastY = 0, lastT = 0, momentum = false, lastUser = 0;
+vp.addEventListener('pointerdown', e => {
+  dragging = true; momentum = false; vel = 0; moved = 0;
+  startY = lastY = e.clientY; startPos = pos;
+  downT = lastT = lastUser = performance.now();
+  try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+});
+vp.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const now = performance.now(), dt = Math.max(1, now - lastT);
+  vel = 0.8 * (-(e.clientY - lastY) / dt) + 0.2 * vel;
+  lastY = e.clientY; lastT = now; lastUser = now;
+  moved = Math.max(moved, Math.abs(e.clientY - startY));
+  pos = clamp(startPos - (e.clientY - startY)); render();
+});
+function pointerUp() {
+  if (!dragging) return;
+  dragging = false;
+  const now = performance.now(); lastUser = now;
+  if (moved < 10 && now - downT < 350) { togglePlay(); return; }
+  if (now - lastT > 80) vel = 0;
+  momentum = Math.abs(vel) > 0.05;
+}
+vp.addEventListener('pointerup', pointerUp);
+vp.addEventListener('pointercancel', pointerUp);
+vp.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
+
+/* ---------------- Otomatik kaydırma döngüsü ---------------- */
+let lastF = 0;
+function frame(t) {
+  const dt = lastF ? Math.min(100, t - lastF) : 0; lastF = t;
+  if (momentum && !dragging) {
+    pos = clamp(pos + vel * dt); vel *= Math.pow(0.995, dt); lastUser = t;
+    if (Math.abs(vel) < 0.02 || pos <= 0 || pos >= maxPos) momentum = false;
+    render();
+  } else if (playing && !dragging && t - lastUser > RESUME_MS) {
+    pos = clamp(pos + S.speed * 9 * dt / 1000); render();
+    if (pos >= maxPos) setPlaying(false);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- Kamera ---------------- */
+function showMsg(m) { const el = $('msg'); el.textContent = m; el.hidden = false; }
+const mini = $('mini');
+function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } cam.srcObject = null; mini.srcObject = null; }
+function camStatus(kind, title, text, showBtn) {
+  $('camstat').className = kind; $('camtitle').textContent = title; $('camtext').textContent = text;
+  $('camgo').hidden = !showBtn;
+}
+function attachStream() {
+  // iOS'ta aynı akışı iki video öğesinde aynı anda oynatmamak için görünür ekrana bağla
+  const onPrompter = !$('prompter').hidden;
+  const target = onPrompter ? cam : mini, other = onPrompter ? mini : cam;
+  other.srcObject = null;
+  if (stream) { target.srcObject = stream; const pr = target.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  cam.classList.toggle('mirror', facing === 'user');
+  mini.classList.toggle('back', facing !== 'user');
+}
+function streamOk() { return !!(stream && stream.active && stream.getVideoTracks().some(t => t.readyState === 'live')); }
+async function openCamera() {
+  stopStream();
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const m = 'Bu sayfa dosya önizlemesinde açılmış. Kamera yalnızca https:// bağlantısından Safari ile açılınca çalışır.';
+    camStatus('err', 'Kamera burada çalışmaz', m, false); showMsg(m); return;
+  }
+  camStatus('', 'Kamera izni isteniyor…', 'Çıkan pencerede “İzin Ver”e dokun.', false);
+  const video = {facingMode: facing, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}};
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video, audio: true});
+  } catch (e) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video, audio: false});
+      toast('Mikrofon izni yok: video sessiz kaydedilecek');
+    } catch (e2) {
+      const m = e2.name === 'NotAllowedError'
+        ? 'İzin verilmedi. Aşağıdaki düğmeye dokun; yine sorulmazsa Ayarlar › Safari › Kamera ve Mikrofon’u “Sor” yap ve sayfayı yenile.'
+        : 'Kameraya erişilemedi (' + e2.name + '). Düğmeyle tekrar dene.';
+      camStatus('err', 'Kamera kapalı', m, true); showMsg(m);
+      return;
+    }
+  }
+  attachStream();
+  camStatus('ok', 'Kamera hazır ✓', stream.getAudioTracks().length ? 'Mikrofon da açık. Metni kontrol et ve Başlat’a bas.' : 'Mikrofon izni yok, video sessiz kaydedilir.', false);
+  $('msg').hidden = true;
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+
+$('start').addEventListener('click', async () => {
+  if (!S.text.trim()) { toast('Önce bir metin yaz'); return; }
+  $('setup').hidden = true; $('prompter').hidden = false;
+  window.scrollTo(0, 0);
+  txt.textContent = S.text; pos = 0; playing = false; layout();
+  keepAwake();
+  if (streamOk()) attachStream(); else await openCamera();
+  layout();
+});
+$('back').addEventListener('click', () => {
+  if (rec) { toast('Önce kaydı durdur'); return; }
+  cancelCountdown(); setPlaying(false);
+  $('prompter').hidden = true; $('setup').hidden = false;
+  attachStream();
+});
+cam.addEventListener('click', () => { $('bar').hidden = !$('bar').hidden; });
+$('sDown').addEventListener('click', () => { S.speed = Math.max(1, S.speed - 1); save(); labels(); });
+$('sUp').addEventListener('click', () => { S.speed = Math.min(20, S.speed + 1); save(); labels(); });
+function changeFont(d) {
+  const f = Math.max(18, Math.min(80, S.font + d)); if (f === S.font) return;
+  const frac = maxPos > 0 ? pos / maxPos : 0;
+  S.font = f; save(); layout(); pos = clamp(frac * maxPos); render();
+}
+$('fDown').addEventListener('click', () => changeFont(-2));
+$('fUp').addEventListener('click', () => changeFont(2));
+$('rew').addEventListener('click', () => { momentum = false; pos = 0; render(); });
+$('mir').addEventListener('click', () => { S.mirror = !S.mirror; save(); render(); });
+$('play').addEventListener('click', togglePlay);
+$('flip').addEventListener('click', () => {
+  if (rec) { toast('Kayıt sırasında kamera değiştirilemez'); return; }
+  facing = facing === 'user' ? 'environment' : 'user';
+  S.front = facing === 'user'; save(); $('o_front').checked = S.front;
+  openCamera();
+});
+
+/* ---------------- Kayıt ---------------- */
+function pickMime() {
+  if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  const list = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const m of list) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+  return '';
+}
+function recUI(on) {
+  $('rec').textContent = on ? '■ DUR' : '● KAYIT';
+  $('flip').disabled = on; $('back').disabled = on;
+  $('timer').classList.toggle('on', on);
+  if (on) $('timer').textContent = '00:00';
+}
+function tick() {
+  const s = Math.floor((Date.now() - recStart) / 1000);
+  $('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function startRecording() {
+  if (!stream) { toast('Kamera hazır değil'); return; }
+  if (!window.MediaRecorder) { showMsg('Bu iOS sürümü video kaydını desteklemiyor (iOS 14.5 veya üstü gerekli).'); return; }
+  const mime = pickMime(); chunks = [];
+  const opts = {videoBitsPerSecond: 8000000};
+  if (mime) opts.mimeType = mime;
+  try { rec = new MediaRecorder(stream, opts); }
+  catch (e) { try { rec = new MediaRecorder(stream); } catch (e2) { toast('Kayıt başlatılamadı: ' + e2.message); rec = null; return; } }
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = onRecStop;
+  rec.start(); // iOS 15'te timeslice kullanmak bozuk dosya üretebiliyor
+  recStart = Date.now(); clearInterval(timerIv); timerIv = setInterval(tick, 500);
+  recUI(true);
+  if (S.auto) setPlaying(true);
+}
+function onRecStop() {
+  clearInterval(timerIv); recUI(false); setPlaying(false);
+  const dur = Math.round((Date.now() - recStart) / 1000);
+  const type = (rec && rec.mimeType) || (chunks[0] && chunks[0].type) || 'video/mp4';
+  rec = null;
+  if (!chunks.length) { toast('Kayıt boş geldi, tekrar dene'); return; }
+  showResult(new Blob(chunks, {type}), type, dur);
+  chunks = [];
+}
+function cancelCountdown() { clearTimeout(cdTimer); cdTimer = 0; $('cd').hidden = true; if (!rec) recUI(false); }
+function countdown(n) {
+  if (n === 0) { $('cd').hidden = true; cdTimer = 0; startRecording(); return; }
+  $('cd').textContent = n; $('cd').hidden = false; $('rec').textContent = 'İptal';
+  cdTimer = setTimeout(() => countdown(n - 1), 1000);
+}
+function recPress() {
+  if (cdTimer) cancelCountdown();
+  else if (rec) { try { rec.stop(); } catch (e) {} }
+  else if (!stream) toast('Kamera hazır değil');
+  else if (S.countdown) countdown(3);
+  else startRecording();
+}
+$('rec').addEventListener('click', recPress);
+
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function showResult(blob, type, dur) {
+  const ext = type.indexOf('webm') >= 0 ? 'webm' : 'mp4';
+  const name = 'Prompter_' + stamp() + '.' + ext;
+  try { lastFile = new File([blob], name, {type: type.split(';')[0]}); } catch (e) { lastFile = null; }
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob);
+  $('rvid').src = lastUrl;
+  $('rdl').href = lastUrl; $('rdl').setAttribute('download', name);
+  $('rinfo').textContent = Math.floor(dur / 60) + ' dk ' + (dur % 60) + ' sn · ' + (blob.size / 1048576).toFixed(1) + ' MB';
+  let canShare = false;
+  try { canShare = !!(lastFile && navigator.canShare && navigator.canShare({files: [lastFile]})); } catch (e) {}
+  $('rshare').hidden = !canShare;
+  $('result').hidden = false;
+}
+$('rshare').addEventListener('click', async () => {
+  try { await navigator.share({files: [lastFile]}); }
+  catch (e) { if (e.name !== 'AbortError') toast('Paylaşılamadı: ' + e.message); }
+});
+$('rclose').addEventListener('click', () => { $('rvid').pause(); $('result').hidden = true; });
+
+/* ---------------- Sistem olayları ---------------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (rec) { try { rec.stop(); } catch (e) {} } cancelCountdown(); setPlaying(false); wakeLock = null; }
+  else { if (!$('prompter').hidden) keepAwake(); if (!streamOk()) openCamera(); else attachStream(); }
+});
+let rT = 0;
+window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (!$('prompter').hidden) { const f = maxPos > 0 ? pos / maxPos : 0; layout(); pos = clamp(f * maxPos); render(); } }, 250); });
+document.addEventListener('keydown', e => {
+  if ($('prompter').hidden || !$('result').hidden) return;
+  if (e.key === ' ' || e.key === 'MediaPlayPause') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'Enter') { e.preventDefault(); recPress(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); S.speed = Math.min(20, S.speed + 1); save(); labels(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); S.speed = Math.max(1, S.speed - 1); save(); labels(); }
+});
+$('camgo').addEventListener('click', () => openCamera());
+labels();
+facing = S.front ? 'user' : 'environment';
+openCamera(); // açılır açılmaz kamera/mikrofon iznini iste
+}
+</script>
+</body>
+</html>
