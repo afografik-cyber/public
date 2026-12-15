@@ -59,7 +59,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
   <p class="sub">Metnini yaz ya da yapıştır, ayarları seç ve başlat.</p>
   <div id="camcard">
     <video id="mini" playsinline autoplay muted></video>
-    <div id="camstat"><b id="camtitle">Kamera izni isteniyor…</b><span id="camtext">Çıkan pencerede “İzin Ver”e dokun.</span>
+    <div id="camstat"><b id="camtitle">Kamera Başlat'a basınca açılır</b><span id="camtext">İlk seferde Safari izin sorar, “İzin Ver”e dokun.</span>
       <button id="camgo" hidden>Kameraya izin ver</button></div>
   </div>
   <button id="start" class="go" type="button">PROMPTER'I BAŞLAT</button>
@@ -87,7 +87,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
     <li>Bluetooth klavye/kumanda: Boşluk = durdur/devam, Enter = kayıt, ↑/↓ = hız.</li>
   </ul>
   <button id="start2" class="go" type="button">PROMPTER'I BAŞLAT</button>
-  <div id="ver">Sürüm 3</div>
+  <div id="ver">Sürüm 4</div>
 </section>
 <div id="err" hidden></div>
 
@@ -104,7 +104,8 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
 #line::before{left:0;border-left-color:var(--acc)}
 #line::after{right:0;border-right-color:var(--acc)}
 #cd{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:130px;font-weight:800;color:#fff;text-shadow:0 0 24px #000;pointer-events:none}
-#msg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);background:rgba(20,20,20,.92);border-radius:14px;padding:16px;text-align:center}
+#msg{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);background:rgba(20,20,20,.94);border-radius:14px;padding:16px;text-align:left;font-size:15px;white-space:pre-line;z-index:3}
+#msg button{display:block;width:100%;margin-top:12px;background:var(--acc);color:#111;font-weight:700}
 #bar{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
 .r{display:flex;gap:6px;align-items:center}
 .r+.r{margin-top:6px}
@@ -204,7 +205,7 @@ bindRange('speed', v => v); bindRange('font', v => v); bindRange('area', v => '%
   const el = $('o_' + k); el.checked = !!S[k];
   el.addEventListener('change', () => {
     S[k] = el.checked; save();
-    if (k === 'front') { facing = S.front ? 'user' : 'environment'; openCamera(); }
+    if (k === 'front') { facing = S.front ? 'user' : 'environment'; if (camWanted) openCamera(true); }
   });
 });
 $('clear').addEventListener('click', () => { ta.value = ''; S.text = ''; save(); ta.focus(); });
@@ -292,7 +293,11 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* ---------------- Kamera ---------------- */
-function showMsg(m) { const el = $('msg'); el.textContent = m; el.hidden = false; }
+function showMsg(m, retry) {
+  const el = $('msg'); el.textContent = m; el.hidden = false;
+  if (retry) { const b = document.createElement('button'); b.textContent = 'Tekrar dene'; bindTap(b, () => openCamera(true)); el.appendChild(b); }
+}
+const HELP = 'İzin penceresi çıkmadı. Şunları dene:\n1) Link WhatsApp içinde açıldıysa sağ üstteki menüden “Safari’de Aç”ı seç.\n2) Ayarlar › Safari › Kamera ve Mikrofon “Sor” ya da “İzin Ver” olsun (Reddet olmasın).\n3) Sonra “Tekrar dene”ye bas.';
 const mini = $('mini');
 function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } cam.srcObject = null; mini.srcObject = null; }
 function camStatus(kind, title, text, showBtn) {
@@ -309,13 +314,24 @@ function attachStream() {
   mini.classList.toggle('back', facing !== 'user');
 }
 function streamOk() { return !!(stream && stream.active && stream.getVideoTracks().some(t => t.readyState === 'live')); }
-async function openCamera() {
+let opening = null, camWanted = false;
+function openCamera(force) {
+  camWanted = true;
+  if (opening && !force) return opening;
+  const p = doOpenCamera();
+  opening = p;
+  p.then(() => { if (opening === p) opening = null; }, () => { if (opening === p) opening = null; });
+  return p;
+}
+async function doOpenCamera() {
   stopStream();
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    const m = 'Bu sayfa dosya önizlemesinde açılmış. Kamera yalnızca https:// bağlantısından Safari ile açılınca çalışır.';
+    const m = 'Kamera burada açılamıyor. Sayfa dosya önizlemesinde ya da WhatsApp içinde açılmış olabilir: linki Safari’de aç (sağ üst menü › Safari’de Aç).';
     camStatus('err', 'Kamera burada çalışmaz', m, false); showMsg(m); return;
   }
-  camStatus('', 'Kamera izni isteniyor…', 'Çıkan pencerede “İzin Ver”e dokun.', false);
+  camStatus('', 'Kamera açılıyor…', 'İzin penceresi çıkarsa “İzin Ver”e dokun.', false);
+  $('msg').hidden = true;
+  const slow = setTimeout(() => { if (!stream) { camStatus('err', 'Kamera açılmadı', HELP, true); showMsg(HELP, true); } }, 7000);
   const video = {facingMode: facing, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}};
   try {
     stream = await navigator.mediaDevices.getUserMedia({video, audio: true});
@@ -324,13 +340,15 @@ async function openCamera() {
       stream = await navigator.mediaDevices.getUserMedia({video, audio: false});
       toast('Mikrofon izni yok: video sessiz kaydedilecek');
     } catch (e2) {
+      clearTimeout(slow);
       const m = e2.name === 'NotAllowedError'
-        ? 'İzin verilmedi. Aşağıdaki düğmeye dokun; yine sorulmazsa Ayarlar › Safari › Kamera ve Mikrofon’u “Sor” yap ve sayfayı yenile.'
-        : 'Kameraya erişilemedi (' + e2.name + '). Düğmeyle tekrar dene.';
-      camStatus('err', 'Kamera kapalı', m, true); showMsg(m);
+        ? 'Kamera izni reddedildi. Ayarlar › Safari › Kamera ve Mikrofon’u “Sor” ya da “İzin Ver” yap; sayfadaysan adres çubuğundaki aA › Web Sitesi Ayarları › Kamera’yı “İzin Ver” yap. Sonra “Tekrar dene”ye bas.'
+        : 'Kameraya erişilemedi (' + e2.name + '). “Tekrar dene”ye bas.';
+      camStatus('err', 'Kamera kapalı', m, true); showMsg(m, true);
       return;
     }
   }
+  clearTimeout(slow);
   attachStream();
   camStatus('ok', 'Kamera hazır ✓', stream.getAudioTracks().length ? 'Mikrofon da açık. Metni kontrol et ve Başlat’a bas.' : 'Mikrofon izni yok, video sessiz kaydedilir.', false);
   $('msg').hidden = true;
@@ -350,7 +368,8 @@ async function startPrompter() {
   window.scrollTo(0, 0);
   txt.textContent = S.text; pos = 0; playing = false; layout();
   keepAwake();
-    if (streamOk()) attachStream(); else await openCamera();
+    const camP = streamOk() ? null : openCamera();
+    if (!camP) attachStream(); else await camP;
     layout();
   } catch (e) {
     showErr((e && (e.name + ': ' + e.message)) || String(e));
@@ -388,7 +407,7 @@ bindTap($('flip'), () => {
   if (rec) { toast('Kayıt sırasında kamera değiştirilemez'); return; }
   facing = facing === 'user' ? 'environment' : 'user';
   S.front = facing === 'user'; save(); $('o_front').checked = S.front;
-  openCamera();
+  openCamera(true);
 });
 
 /* ---------------- Kayıt ---------------- */
@@ -474,7 +493,7 @@ $('rclose').addEventListener('click', () => { $('rvid').pause(); $('result').hid
 /* ---------------- Sistem olayları ---------------- */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (rec) { try { rec.stop(); } catch (e) {} } cancelCountdown(); setPlaying(false); wakeLock = null; }
-  else { if (!$('prompter').hidden) keepAwake(); if (!streamOk()) openCamera(); else attachStream(); }
+  else { if (!$('prompter').hidden) keepAwake(); if (camWanted && !streamOk()) openCamera(); else if (stream) attachStream(); }
 });
 let rT = 0;
 window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (!$('prompter').hidden) { const f = maxPos > 0 ? pos / maxPos : 0; layout(); pos = clamp(f * maxPos); render(); } }, 250); });
@@ -485,10 +504,10 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); S.speed = Math.min(20, S.speed + 1); save(); labels(); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); S.speed = Math.max(1, S.speed - 1); save(); labels(); }
 });
-bindTap($('camgo'), () => openCamera());
+bindTap($('camgo'), () => openCamera(true));
 labels();
 facing = S.front ? 'user' : 'environment';
-openCamera(); // açılır açılmaz kamera/mikrofon iznini iste
+// Kamera, Başlat'a dokununca istenir (iOS izin penceresini bu şekilde kesin gösterir)
 }
 </script>
 </body>
