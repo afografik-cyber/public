@@ -87,7 +87,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
     <li>Bluetooth klavye/kumanda: Boşluk = durdur/devam, Enter = kayıt, ↑/↓ = hız.</li>
   </ul>
   <button id="start2" class="go" type="button">PROMPTER'I BAŞLAT</button>
-  <div id="ver">Sürüm 4</div>
+  <div id="ver">Sürüm 5</div>
 </section>
 <div id="err" hidden></div>
 
@@ -179,7 +179,8 @@ window.addEventListener('error', function (ev) { showErr((ev.message || 'bilinme
 window.addEventListener('unhandledrejection', function (ev) { var r = ev.reason; showErr((r && (r.name + ': ' + r.message)) || String(r)); });
 </script>
 <script>
-{
+(function () {
+'use strict';
 const $ = id => document.getElementById(id);
 const DEFAULT_TEXT = "Merhaba! Bu bir örnek metindir.\n\nKayıt düğmesine bastığında üç saniyelik geri sayımdan sonra kamera kaydetmeye başlar ve bu yazı kendiliğinden yukarı doğru akar.\n\nYazıyı parmağınla tutup yukarı ya da aşağı sürükleyerek istediğin yere götürebilirsin. Parmağını çektiğinde otomatik kaydırma kaldığı yerden devam eder.\n\nYazıya bir kez dokunursan durur, tekrar dokunursan devam eder.\n\nGözlerini sarı okuma çizgisinin hizasında tut. Yazı alanı ekranın üstünde, kameraya yakın durduğu için izleyiciye bakıyormuş gibi görünürsün.\n\nKendi metnini ana ekranda bu yazının yerine yapıştırabilirsin. İyi çekimler!";
 const DEF = {text: DEFAULT_TEXT, speed: 5, font: 34, area: 45, front: true, countdown: true, auto: true, mirror: false};
@@ -349,6 +350,7 @@ async function doOpenCamera() {
     }
   }
   clearTimeout(slow);
+  if (!S.camOk) { S.camOk = true; save(); }
   attachStream();
   camStatus('ok', 'Kamera hazır ✓', stream.getAudioTracks().length ? 'Mikrofon da açık. Metni kontrol et ve Başlat’a bas.' : 'Mikrofon izni yok, video sessiz kaydedilir.', false);
   $('msg').hidden = true;
@@ -507,8 +509,10 @@ document.addEventListener('keydown', e => {
 bindTap($('camgo'), () => openCamera(true));
 labels();
 facing = S.front ? 'user' : 'environment';
-// Kamera, Başlat'a dokununca istenir (iOS izin penceresini bu şekilde kesin gösterir)
-}
+// İlk seferde kamera Başlat'a dokununca istenir (iOS izin penceresini bu şekilde kesin gösterir).
+// Daha önce açıldıysa sayfa açılınca kendiliğinden açılır.
+if (S.camOk) openCamera();
+})();
 </script>
 </body>
 </html>
