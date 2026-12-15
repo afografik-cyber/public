@@ -24,7 +24,7 @@ button:disabled{opacity:.35}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- Ayar ekranı ---------- */
-#setup{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+#setup{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
 #setup h1{margin:0;color:var(--acc);font-size:26px}
 #setup .sub{margin:4px 0 14px;color:var(--mute)}
 textarea{font-family:inherit;width:100%;height:34vh;min-height:200px;resize:vertical;border-radius:14px;border:1px solid #333a46;background:var(--card);color:var(--ink);font-size:16px;line-height:1.45;padding:12px}
@@ -47,7 +47,9 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
 #camstat b{display:block;font-size:16px}
 #camstat.ok b{color:#7CDB8A}#camstat.err b{color:#FF8A80}
 #camgo{margin-top:8px;background:var(--acc);color:#111;font-weight:700;width:100%}
-#start{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:608px;margin:0 auto;height:58px;background:var(--acc);color:#111;font-weight:700;font-size:18px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.go{display:block;width:100%;height:58px;margin:0 0 14px;background:var(--acc);color:#111;font-weight:700;font-size:18px;border-radius:16px;touch-action:manipulation}
+#err{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:20;background:#b71c1c;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+#ver{color:#555;font-size:12px;text-align:center;margin-top:18px}
 </style>
 </head>
 <body>
@@ -60,6 +62,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
     <div id="camstat"><b id="camtitle">Kamera izni isteniyor…</b><span id="camtext">Çıkan pencerede “İzin Ver”e dokun.</span>
       <button id="camgo" hidden>Kameraya izin ver</button></div>
   </div>
+  <button id="start" class="go" type="button">PROMPTER'I BAŞLAT</button>
   <textarea id="script" placeholder="Okunacak metin…" autocapitalize="sentences"></textarea>
   <div class="row2"><button id="paste">Yapıştır</button><button id="clear">Temizle</button></div>
 
@@ -83,8 +86,10 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
     <li>Kayıt bitince <b>Fotoğraflara Kaydet</b>'e bas; video Fotoğraflar uygulamasına gider. Yazılar videoya çıkmaz.</li>
     <li>Bluetooth klavye/kumanda: Boşluk = durdur/devam, Enter = kayıt, ↑/↓ = hız.</li>
   </ul>
-  <button id="start">PROMPTER'I BAŞLAT</button>
+  <button id="start2" class="go" type="button">PROMPTER'I BAŞLAT</button>
+  <div id="ver">Sürüm 3</div>
 </section>
+<div id="err" hidden></div>
 
 <style>
 /* ---------- Prompter ekranı ---------- */
@@ -167,6 +172,11 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
 </div>
 <div id="toast"></div>
 
+<script>
+function showErr(m) { var e = document.getElementById('err'); if (!e) return; e.textContent = 'Hata: ' + m + '\n(Bu ekranın görüntüsünü gönderirsen düzeltirim. Kapatmak için dokun.)'; e.hidden = false; e.onclick = function () { e.hidden = true; }; }
+window.addEventListener('error', function (ev) { showErr((ev.message || 'bilinmeyen') + (ev.lineno ? ' (satır ' + ev.lineno + ')' : '')); });
+window.addEventListener('unhandledrejection', function (ev) { var r = ev.reason; showErr((r && (r.name + ': ' + r.message)) || String(r)); });
+</script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -329,35 +339,52 @@ async function keepAwake() {
   try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 
-$('start').addEventListener('click', async () => {
-  if (!S.text.trim()) { toast('Önce bir metin yaz'); return; }
+let starting = false;
+async function startPrompter() {
+  if (starting || !$('prompter').hidden) return;
+  starting = true;
+  try {
+    ta.blur();
+    if (!S.text.trim()) { toast('Önce bir metin yaz'); return; }
   $('setup').hidden = true; $('prompter').hidden = false;
   window.scrollTo(0, 0);
   txt.textContent = S.text; pos = 0; playing = false; layout();
   keepAwake();
-  if (streamOk()) attachStream(); else await openCamera();
-  layout();
-});
-$('back').addEventListener('click', () => {
+    if (streamOk()) attachStream(); else await openCamera();
+    layout();
+  } catch (e) {
+    showErr((e && (e.name + ': ' + e.message)) || String(e));
+  } finally { starting = false; }
+}
+function bindTap(el, fn) {
+  let sx = 0, sy = 0, ok = false;
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; ok = true; }, {passive: true});
+  el.addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) ok = false; }, {passive: true});
+  el.addEventListener('touchend', e => { if (ok) { e.preventDefault(); fn(); } ok = false; });
+  el.addEventListener('click', fn);
+}
+bindTap($('start'), startPrompter);
+bindTap($('start2'), startPrompter);
+bindTap($('back'), () => {
   if (rec) { toast('Önce kaydı durdur'); return; }
   cancelCountdown(); setPlaying(false);
   $('prompter').hidden = true; $('setup').hidden = false;
   attachStream();
 });
 cam.addEventListener('click', () => { $('bar').hidden = !$('bar').hidden; });
-$('sDown').addEventListener('click', () => { S.speed = Math.max(1, S.speed - 1); save(); labels(); });
-$('sUp').addEventListener('click', () => { S.speed = Math.min(20, S.speed + 1); save(); labels(); });
+bindTap($('sDown'), () => { S.speed = Math.max(1, S.speed - 1); save(); labels(); });
+bindTap($('sUp'), () => { S.speed = Math.min(20, S.speed + 1); save(); labels(); });
 function changeFont(d) {
   const f = Math.max(18, Math.min(80, S.font + d)); if (f === S.font) return;
   const frac = maxPos > 0 ? pos / maxPos : 0;
   S.font = f; save(); layout(); pos = clamp(frac * maxPos); render();
 }
-$('fDown').addEventListener('click', () => changeFont(-2));
-$('fUp').addEventListener('click', () => changeFont(2));
-$('rew').addEventListener('click', () => { momentum = false; pos = 0; render(); });
-$('mir').addEventListener('click', () => { S.mirror = !S.mirror; save(); render(); });
-$('play').addEventListener('click', togglePlay);
-$('flip').addEventListener('click', () => {
+bindTap($('fDown'), () => changeFont(-2));
+bindTap($('fUp'), () => changeFont(2));
+bindTap($('rew'), () => { momentum = false; pos = 0; render(); });
+bindTap($('mir'), () => { S.mirror = !S.mirror; save(); render(); });
+bindTap($('play'), togglePlay);
+bindTap($('flip'), () => {
   if (rec) { toast('Kayıt sırasında kamera değiştirilemez'); return; }
   facing = facing === 'user' ? 'environment' : 'user';
   S.front = facing === 'user'; save(); $('o_front').checked = S.front;
@@ -418,7 +445,7 @@ function recPress() {
   else if (S.countdown) countdown(3);
   else startRecording();
 }
-$('rec').addEventListener('click', recPress);
+bindTap($('rec'), recPress);
 
 function stamp() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -458,7 +485,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); S.speed = Math.min(20, S.speed + 1); save(); labels(); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); S.speed = Math.max(1, S.speed - 1); save(); labels(); }
 });
-$('camgo').addEventListener('click', () => openCamera());
+bindTap($('camgo'), () => openCamera());
 labels();
 facing = S.front ? 'user' : 'environment';
 openCamera(); // açılır açılmaz kamera/mikrofon iznini iste
